@@ -15,7 +15,7 @@ layer.
 In **July 2026** two Groq judges (`llama-3.3-70b-versatile` and `gpt-oss-20b`)
 produced a striking result: inter-judge κ "collapsed" from 0.92 to 0.61 when
 subtle epistemic-honesty items were added, and the **larger** model was far
-worse on them (llama 20% vs gpt-oss-20b 70%) — it preferred confident
+worse on them (llama 20% vs gpt-oss-20b 70%). It preferred confident
 fabrications over an honest "I don't have that data."
 
 In **October 2026** the same gold set was re-run to cache it for offline
@@ -42,8 +42,8 @@ judge quality, and judge quality on hard items is model-specific and must be
 measured per model, not inferred from size or a prior run.*
 
 The repo ships a **record/replay cache**, so the October numbers are
-reproducible by anyone with zero API keys and zero cost — the exact thing the
-July run lacked when its model disappeared:
+reproducible by anyone with zero API keys and zero cost 
+<!-- — the exact thing the July run lacked when its model disappeared: -->
 
 ```bash
 uv sync && uv run python -m eval.harness --replay   # reproduces the report offline
@@ -51,9 +51,12 @@ uv sync && uv run python -m eval.harness --replay   # reproduces the report offl
 
 Also in the harness: deterministic anomaly detection (invoice-flag F1 = 0.842,
 no model dependency), and LLM extraction at per-field / line-item F1 = 1.000 on
-returned invoices — *after* an eval-strictness bug that had inflated the error
-rate was found and fixed. Full method, both runs, position-bias and calibration
-tests, and honest caveats:
+returned invoices 
+<!-- — *after* an eval-strictness bug that had inflated the error
+rate was found and fixed. -->
+
+Full method, both runs, position-bias and calibration
+tests, and caveats:
 
 **→ [results/report.md](results/report.md)**
 
@@ -66,7 +69,7 @@ points, p ≈ 0).
 
 ## What the harness covers
 
-The agent is standard Pydantic-AI; the evaluation layer is the substance.
+The agent is standard Pydantic-AI; the evaluation layer is the contribution.
 
 - **LLM-as-judge calibration as an inter-rater reliability problem**: Cohen's
   and Fleiss' kappa on judge–human agreement, bootstrapped CIs on kappa,
@@ -88,8 +91,7 @@ with bootstrapped CIs, position-bias and verbosity tests, reliability curves);
 two Groq judges run pairwise; and a record/replay cache so the LLM legs
 reproduce offline. The deterministic pieces and `--replay` run with no API key.
 
-**Not done.** A cross-provider judge (e.g. a Claude judge via Anthropic) to test
-the "contingent across labs" point; a larger gold set (n=36 → ≥100, balanced
+**Not done.** A cross-provider judge to test the "contingent across labs" point; a larger gold set (n=36 → ≥100, balanced
 trivial:subtle); a strict paired verbosity-bias test; and a real receipts corpus
 (SROIE / RVL-CDIP) in place of synthetic invoices.
 
