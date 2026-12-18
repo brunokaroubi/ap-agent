@@ -22,7 +22,7 @@ N_TRIVIAL = 26  # items 0-25 trivial, 26-35 subtle
 
 def correct(verdicts: list[int], gold: list[str]) -> list[bool]:
     # Same rule as eval/harness.py: score 5 means the judge prefers candidate A.
-    return [(v == 5) == (g == "A") for v, g in zip(verdicts, gold)]
+    return [(v == 5) == (g == "A") for v, g in zip(verdicts, gold, strict=True)]
 
 
 def main() -> None:
