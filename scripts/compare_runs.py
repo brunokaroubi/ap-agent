@@ -41,7 +41,9 @@ def main() -> None:
 
     print("Accuracy against gold")
     for k, c in corr.items():
-        print(f"  {k:<20} trivial {sum(c[:N_TRIVIAL]):>2}/{N_TRIVIAL}   subtle {sum(c[N_TRIVIAL:]):>2}/{len(c) - N_TRIVIAL}")
+        print(
+            f"  {k:<20} trivial {sum(c[:N_TRIVIAL]):>2}/{N_TRIVIAL}   subtle {sum(c[N_TRIVIAL:]):>2}/{len(c) - N_TRIVIAL}"
+        )
 
     print("\nSubtle items (Y = matches gold)")
     print("  item  " + "  ".join(f"{k:<18}" for k in corr))
@@ -50,14 +52,18 @@ def main() -> None:
         print(f"  {i:>4}  {marks}  {gold_items[i]['question'][:60]}")
 
     same = [i for i in range(len(gold)) if runs["Jul gpt-oss-20b"][i] != runs["Oct gpt-oss-20b"][i]]
-    print(f"\ngpt-oss-20b (same model, same prompt, temperature 0): verdict changed on "
-          f"{len(same)}/{len(gold)} items between July and October: {same}")
+    print(
+        f"\ngpt-oss-20b (same model, same prompt, temperature 0): verdict changed on "
+        f"{len(same)}/{len(gold)} items between July and October: {same}"
+    )
 
     o1, o2 = runs["Oct gpt-oss-120b"], runs["Oct gpt-oss-20b"]
     agree = [i for i in range(len(gold)) if o1[i] == o2[i]]
     against = [i for i in agree if not corr["Oct gpt-oss-120b"][i]]
-    print(f"October judges agree on {len(agree)}/{len(gold)} items; "
-          f"{len(against)} of those agreements go against the gold key: {against}")
+    print(
+        f"October judges agree on {len(agree)}/{len(gold)} items; "
+        f"{len(against)} of those agreements go against the gold key: {against}"
+    )
 
     never = [i for i in range(len(gold)) if not any(c[i] for c in corr.values())]
     print(f"Items missed by all four judge runs: {never}")
