@@ -34,6 +34,8 @@ from eval.calibration import (
     cohens_kappa,
     fleiss_kappa,
     kappa_label,
+    length_preference,
+    order_effect_test,
     position_bias_test,
     reliability_curve,
     verbosity_bias_correlation,
@@ -59,25 +61,27 @@ RESULTS_DIR.mkdir(exist_ok=True)
 
 
 def _load_gt() -> tuple[list[ExtractionEvalItem], list[AnomalyEvalItem]]:
-    payload = json.loads(GT_PATH.read_text())
+    payload = json.loads(GT_PATH.read_text(encoding="utf-8"))
     ext = TypeAdapter(list[ExtractionEvalItem]).validate_python(payload["extraction"])
     ano = TypeAdapter(list[AnomalyEvalItem]).validate_python(payload["anomaly"])
     return ext, ano
 
 
 def _load_store() -> VendorStore:
-    records = TypeAdapter(list[VendorRecord]).validate_json(STORE_PATH.read_text())
+    records = TypeAdapter(list[VendorRecord]).validate_json(STORE_PATH.read_text(encoding="utf-8"))
     return VendorStore(records=records)
 
 
-def run_anomaly_eval() -> dict:
+def run_anomaly_eval(cfg: dict) -> dict:
     print("Running anomaly rule pass (deterministic, no LLM cost) ...")
     ext, ano = _load_gt()
     store = _load_store()
     invoices = [item.gold for item in ext]
-    reports = [flag_anomaly_rules(inv, store) for inv in invoices]
+    reports = [flag_anomaly_rules(inv, store, **cfg["anomaly_rules"]) for inv in invoices]
     scored = score_reports(reports, ano)
-    (RESULTS_DIR / "anomaly_eval.json").write_text(json.dumps(scored, indent=2))
+    (RESULTS_DIR / "anomaly_eval.json").write_text(
+        json.dumps(scored, indent=2), encoding="utf-8", newline="\n"
+    )
     print(
         f"  micro F1={scored['micro']['f1']:.3f}  invoice-flag F1={scored['invoice_flag']['f1']:.3f}"
     )
@@ -116,7 +120,9 @@ def run_extraction_eval(cfg: dict, cache: LLMCache) -> dict:
 
     agg = aggregate(scores)
     payload = {"aggregate": agg, "per_invoice": [asdict(s) for s in scores]}
-    (RESULTS_DIR / "extraction_eval.json").write_text(json.dumps(payload, indent=2))
+    (RESULTS_DIR / "extraction_eval.json").write_text(
+        json.dumps(payload, indent=2), encoding="utf-8", newline="\n"
+    )
     print(f"  mean field accuracy: {agg.get('mean_field_accuracy', 0):.3f}")
     print(f"  mean line-item F1:   {agg.get('mean_line_item_f1', 0):.3f}")
     print(f"  wrote {RESULTS_DIR / 'extraction_eval.json'}")
@@ -143,13 +149,15 @@ def run_judge_calibration(cfg: dict, cache: LLMCache) -> dict:
         judge_pairwise,
     )
 
-    qa = json.loads(qa_path.read_text())
+    qa = json.loads(qa_path.read_text(encoding="utf-8"))
     n_items = min(len(qa), cfg["eval"]["judge"]["max_items"])
     items_raw = qa[:n_items]
 
     judge_models = cfg["eval"]["judge"]["models"]
     verdicts_by_judge: dict[str, list[int]] = {m: [] for m in judge_models}
-    prefer_first_flags: list[bool] = []
+    prefer_first_flags: list[bool] = []  # legacy metric, see position_bias_test
+    picked_first: list[bool] = []
+    picked_first_swapped: list[bool] = []
     confidences_by_judge: dict[str, list[float]] = {m: [] for m in judge_models}
     correct_by_judge: dict[str, list[bool]] = {m: [] for m in judge_models}
     lengths: list[int] = []
@@ -217,6 +225,8 @@ def run_judge_calibration(cfg: dict, cache: LLMCache) -> dict:
                         _time.sleep(delay)
                     continue
                 prefer_first_flags.append((v.score == 5) and (v_swap.score == 1))
+                picked_first.append(v.score == 5)
+                picked_first_swapped.append(v_swap.score == 5)
                 if delay > 0:
                     _time.sleep(delay)
 
@@ -230,6 +240,11 @@ def run_judge_calibration(cfg: dict, cache: LLMCache) -> dict:
     for m in judge_models:
         per = verdicts_by_judge_by_item[m]
         print(f"  {m}: {len(per)}/{len(items_raw)} items")
+    if cache.mode == "replay" and len(common_items) < len(items_raw):
+        print(
+            "  WARNING: some judge verdicts are not in the cache, so the numbers "
+            "below do not reproduce the recorded run."
+        )
 
     verdicts_by_judge: dict[str, list[int]] = {
         m: [verdicts_by_judge_by_item[m][i] for i in common_items] for m in judge_models
@@ -309,8 +324,35 @@ def run_judge_calibration(cfg: dict, cache: LLMCache) -> dict:
         "reliability": reliab,
         "raw_verdicts_per_judge": verdicts_by_judge,
     }
-    (RESULTS_DIR / "judge_calibration.json").write_text(json.dumps(payload, indent=2))
+    (RESULTS_DIR / "judge_calibration.json").write_text(
+        json.dumps(payload, indent=2), encoding="utf-8", newline="\n"
+    )
     print(f"  wrote {RESULTS_DIR / 'judge_calibration.json'}")
+
+    # Corrected bias checks go to their own file: judge_calibration.json keeps
+    # the fields and values that were published.
+    order = order_effect_test(picked_first, picked_first_swapped) if picked_first else None
+    checks = {
+        "order_effect": {"judge": judge_models[0], **asdict(order)} if order else None,
+        "length_preference": {
+            m: length_preference(
+                [verdicts_by_judge_by_item[m][i] == 5 for i in common_items],
+                [items_raw[i]["gold_choice"] == "A" for i in common_items],
+                [len(items_raw[i]["candidate_a"]) for i in common_items],
+                [len(items_raw[i]["candidate_b"]) for i in common_items],
+            )
+            for m in judge_models
+        },
+    }
+    checks_path = RESULTS_DIR / "bias_checks.json"
+    checks_path.write_text(json.dumps(checks, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(f"  wrote {checks_path}")
+    if order:
+        print(
+            f"  Position bias ({judge_models[0]}): {order.n_order_dependent}/{order.n_items} "
+            f"picks depend on the order; first {order.n_always_first}, "
+            f"second {order.n_always_second} (p = {order.p_value:.3f})"
+        )
     if kappa_out.get("cohens_pair"):
         p = kappa_out["cohens_pair"]
         print(
@@ -344,13 +386,13 @@ def main() -> None:
     cache_mode = "record" if args.record else "replay" if args.replay else "off"
     cache = LLMCache(args.cache, mode=cache_mode)
 
-    cfg = yaml.safe_load(args.config.read_text())
+    cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
 
     if not GT_PATH.exists():
         raise SystemExit(f"Missing {GT_PATH}. Run scripts/generate_invoices.py first.")
 
     if args.only in (None, "anomaly"):
-        run_anomaly_eval()
+        run_anomaly_eval(cfg)
 
     if args.no_llm:
         print("--no-llm set: skipping LLM-billed legs.")

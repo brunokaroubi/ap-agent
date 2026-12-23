@@ -1,0 +1,25 @@
+{
+  "order_effect": {
+    "judge": "groq:openai/gpt-oss-120b",
+    "n_items": 36,
+    "n_order_dependent": 12,
+    "n_always_first": 11,
+    "n_always_second": 1,
+    "first_rate": 0.9166666666666666,
+    "p_value": 0.00634765625,
+    "ci_lower": 0.6461200888588831,
+    "ci_upper": 0.985134905595083
+  },
+  "length_preference": {
+    "groq:openai/gpt-oss-120b": {
+      "n": 30,
+      "judge_picks_longer": 22,
+      "gold_is_longer": 24
+    },
+    "groq:openai/gpt-oss-20b": {
+      "n": 30,
+      "judge_picks_longer": 19,
+      "gold_is_longer": 24
+    }
+  }
+}
