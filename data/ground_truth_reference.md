@@ -1,6 +1,6 @@
 # Ground-truth reference for qa_gold.json
 
-Use this to look up the correct answer for each item in `data/qa_gold.json`. All numbers are derived from `data/vendor_store.json` (source of truth) and `data/ground_truth.json` (anomaly labels).
+Use this to look up the correct answer for each item in `data/qa_gold.json`. All numbers are derived from `data/vendor_store.json` (source of truth) and `data/ground_truth.json` (anomaly labels). The store holds the values from **before** the anomalies were injected, so the date, total and PO shown for an anomalous invoice can differ from the invoice itself.
 
 ## Vendor totals
 
@@ -21,22 +21,22 @@ Use this to look up the correct answer for each item in `data/qa_gold.json`. All
 
 ## Vendors ranked by total spend
 
-1. **Eastwind Legal LLP** — $26,955.27
-2. **Ivy Analytics** — $19,007.39
-3. **Kestrel HR Partners** — $13,727.23
-4. **Grove Web Studio** — $11,868.95
-5. **Harbor Insurance Brokers** — $9,779.83
-6. **Larkspur Design** — $9,314.50
-7. **Blue Ridge Logistics** — $7,227.96
-8. **Foxtrot Facilities** — $4,963.87
-9. **Acme Cloud Services** — $4,131.27
-10. **Delta Print Shop** — $2,081.13
-11. **Juniper Office Supplies** — $1,445.98
-12. **Corner Coffee Co.** — $969.08
+1. **Eastwind Legal LLP** â€” $26,955.27
+2. **Ivy Analytics** â€” $19,007.39
+3. **Kestrel HR Partners** â€” $13,727.23
+4. **Grove Web Studio** â€” $11,868.95
+5. **Harbor Insurance Brokers** â€” $9,779.83
+6. **Larkspur Design** â€” $9,314.50
+7. **Blue Ridge Logistics** â€” $7,227.96
+8. **Foxtrot Facilities** â€” $4,963.87
+9. **Acme Cloud Services** â€” $4,131.27
+10. **Delta Print Shop** â€” $2,081.13
+11. **Juniper Office Supplies** â€” $1,445.98
+12. **Corner Coffee Co.** â€” $969.08
 
 ## Injected anomalies (ground truth)
 
-These invoices were tagged as anomalous in the synthetic data. Any invoice NOT listed here is a normal invoice — the correct answer to "was it flagged?" is **no**.
+These invoices were tagged as anomalous in the synthetic data. Any invoice NOT listed here is a normal invoice â€” the correct answer to "was it flagged?" is **no**.
 
 | Invoice | Vendor | Injected category |
 | --- | --- | --- |

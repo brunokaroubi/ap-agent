@@ -79,3 +79,32 @@ def test_key_distinguishes_model_and_prompt(tmp_path):
     k2 = rec._key("groq:b", _Out, "p")
     k3 = rec._key("groq:a", _Out, "q")
     assert len({k1, k2, k3}) == 3
+
+
+class _FailingAgent:
+    def run_sync(self, prompt):
+        raise RuntimeError("provider error")
+
+
+def test_recording_again_keeps_other_entries_and_drops_failed_calls(tmp_path):
+    path = tmp_path / "cache.json"
+    first = LLMCache(path, mode="record")
+    first.run(_FakeAgent(), "extraction", model="m", output_type=_Out)
+    first.run(_FakeAgent(), "judge", model="m", output_type=_Out)
+    first.save()
+
+    second = LLMCache(path, mode="record")
+    with pytest.raises(RuntimeError):
+        second.run(_FailingAgent(), "judge", model="m", output_type=_Out)
+    second.save()
+
+    rep = LLMCache(path, mode="replay")
+    assert rep.run(None, "extraction", model="m", output_type=_Out).output.x == 10
+    with pytest.raises(CacheMiss):
+        rep.run(None, "judge", model="m", output_type=_Out)
+
+
+def test_cache_is_utf8_whatever_the_system_locale(tmp_path):
+    path = tmp_path / "cache.json"
+    path.write_bytes('{"k": {"output": "a — b"}}'.encode())
+    assert LLMCache(path, mode="replay")._data["k"]["output"] == "a — b"

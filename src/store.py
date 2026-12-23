@@ -27,11 +27,15 @@ class VendorStore:
     # ------- persistence -------
     @classmethod
     def from_json(cls, path: Path) -> VendorStore:
-        records = _RECORD_LIST_ADAPTER.validate_json(path.read_text())
+        records = _RECORD_LIST_ADAPTER.validate_json(path.read_text(encoding="utf-8"))
         return cls(records=records)
 
     def to_json(self, path: Path) -> None:
-        path.write_text(_RECORD_LIST_ADAPTER.dump_json(self.records, indent=2).decode())
+        path.write_text(
+            _RECORD_LIST_ADAPTER.dump_json(self.records, indent=2).decode(),
+            encoding="utf-8",
+            newline="\n",
+        )
 
     def add(self, record: VendorRecord) -> None:
         self.records.append(record)

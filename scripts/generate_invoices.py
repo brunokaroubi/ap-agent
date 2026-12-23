@@ -222,7 +222,9 @@ def generate(cfg: dict) -> None:
 
     INVOICE_DIR.mkdir(parents=True, exist_ok=True)
     for inv in all_invoices:
-        (INVOICE_DIR / f"{inv.invoice_id}.txt").write_text(_render_invoice_text(inv))
+        (INVOICE_DIR / f"{inv.invoice_id}.txt").write_text(
+            _render_invoice_text(inv), encoding="utf-8", newline="\n"
+        )
 
     # Ground truth: extraction gold + injected anomaly labels
     extraction_gt = [
@@ -245,10 +247,14 @@ def generate(cfg: dict) -> None:
         "extraction": TypeAdapter(list[ExtractionEvalItem]).dump_python(extraction_gt, mode="json"),
         "anomaly": TypeAdapter(list[AnomalyEvalItem]).dump_python(anomaly_gt, mode="json"),
     }
-    GT_PATH.write_text(json.dumps(gt_payload, indent=2, default=str))
+    GT_PATH.write_text(
+        json.dumps(gt_payload, indent=2, default=str), encoding="utf-8", newline="\n"
+    )
 
     STORE_PATH.write_text(
-        TypeAdapter(list[VendorRecord]).dump_json(vendor_store_records, indent=2).decode()
+        TypeAdapter(list[VendorRecord]).dump_json(vendor_store_records, indent=2).decode(),
+        encoding="utf-8",
+        newline="\n",
     )
 
     print(f"Wrote {len(all_invoices)} invoices to {INVOICE_DIR}")
@@ -263,7 +269,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=Path, default=CONFIG_PATH)
     args = parser.parse_args()
-    cfg = yaml.safe_load(args.config.read_text())
+    cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     generate(cfg)
 
 
