@@ -30,6 +30,8 @@ flipped the conclusion.** The lesson isn't a single number about one model — i
 that eval findings rot, and you need the infrastructure (seeded metrics + a
 record/replay cache) to know when they have.
 
+*Follow-up (December 2026): [what happens when the judges are shown the data](#context-experiment-does-showing-the-judge-the-data-change-its-verdict-pre-registered-december-2026).*
+
 ## July vs. October
 
 | Metric | July: llama-3.3-70b vs gpt-oss-20b | October: gpt-oss-120b vs gpt-oss-20b |
@@ -119,6 +121,94 @@ also requires repeated runs of the *same* judge, since its own verdicts move.
 
 Thanks to the LinkedIn commenters whose questions, including a re-analysis
 run entirely from the replay cache, prompted this comparison.
+
+## Context experiment: does showing the judge the data change its verdict? (pre-registered December 2026)
+
+> **Status: hypotheses and design written and committed on 2026-12-23, before any
+> model call of this experiment.** Results are added below the design when the
+> run is complete; the design text is not edited afterwards.
+
+A LinkedIn commenter asked: "What happens if you keep both answers fixed and
+give the judges the available fields? Does knowing which columns exist change
+the verdict more than changing the judge?"
+
+### Hypotheses
+
+**Primary hypothesis.** Giving the judge information about the data raises its
+accuracy on the 7 items that every judge missed (14, 16, 18, 19, 20, 27, 29),
+while leaving the other items mostly unchanged. "Mostly unchanged" is fixed in
+advance as: at most 3 of the other 29 items change majority verdict, per judge.
+
+**What each condition can settle.** Checked against `data/vendor_store.json`
+before running, this limits what the hypothesis can deliver:
+
+| Items | C1 (schema) | C2 (records) |
+|---|---|---|
+| Hard 27, 29 | settles: no category or payment-date field | settles |
+| Hard 18, 19, 20 | cannot: the schema does not list vendors | settles: vendor absent |
+| Hard 16 | cannot | settles: amount within the vendor's range |
+| Hard 14 | cannot | cannot: see the store caveat below |
+| Other: 26, 28, 32 | settles: no payment field | settles |
+| Other: 0–9, 15, 17, 21, 25, 30 | cannot | settles |
+| Other: 33 | partly: no inflation field | partly |
+| Other: 10, 12, 13, 34, 35 | cannot | cannot: see the store caveat below |
+| Other: 11, 31 | cannot | **contradicts the key** |
+| Other: 22, 23, 24 (style) | cannot | cannot: both answers are correct |
+
+*Store caveat.* The vendor store holds the values from **before** anomalies were
+injected; the anomalies exist only on the invoices as received. INV-00033 is
+off-cadence on the invoice (2025-08-25) but not in the store (2025-04-16), and
+INV-00011, whose key is "missing a PO", has a PO in the store. For item 31 the
+key says monthly spend is "roughly stable", but store totals fall from about
+$33,600 (January) to $5,900 (June).
+
+**Predictions that follow.** C1 helps on at most 2 of the 7 hard items (27, 29);
+C2 on at most 6. The second half of the primary hypothesis is likely to fail
+under C2, because the records also settle many trivial items that the judges
+could previously only guess.
+
+### Design
+
+Held fixed: the 36 items, both candidate answers, the gold key, the system
+prompt, the output format and temperature 0. Only the text placed before the
+question changes.
+
+- **C0, baseline:** question and two answers, the exact October prompt.
+- **C1, schema:** C0 plus the five field names and types of the store, no values.
+- **C2, records:** C0 plus store records as CSV. The records are selected from the
+  **question only**, never from the answers: the 5 records of the vendor named in
+  the question (or of the vendor of the invoice it names), otherwise all 60. The
+  three unknown-vendor items therefore get the full store, not a "no match"
+  message that would give the answer away.
+
+Judges: `openai/gpt-oss-120b` and `openai/gpt-oss-20b` on Groq's free tier. Each
+judge × condition × item runs in both A/B orders, 3 times: 1,296 calls. C0 is run
+afresh so that model drift since October is not mistaken for an effect of
+context; the October verdicts serve only as a drift check. Because of the daily
+quota the run is spread over about a week: C1 and C2 (first repeat), then C0
+(three repeats), then C1 and C2 (repeats 2 and 3).
+
+### Analysis plan
+
+- **Primary outcome:** majority verdict over the 3 repeats, in the original A/B
+  order (the order behind every published accuracy). Both orders: secondary.
+- Accuracy by judge × condition with Wilson 95% CIs, on the 7 hard items, the
+  other trivial items and the other subtle items.
+- McNemar's exact test between conditions (same judge) and between judges (same
+  condition); p-values unadjusted for multiplicity.
+- Cohen's κ between judges per condition, bootstrap CI over items.
+- Position bias: among items where a judge's pick depends on the order, how often
+  it picks whichever answer is listed first (exact binomial test).
+- Stability: share of items whose verdict changes across the 3 repeats.
+- The commenter's question: share of items whose verdict changes with the
+  condition (same judge) against the share that changes with the judge (same
+  condition), with same-judge repeat-to-repeat change as the noise floor.
+
+**Known limits, stated in advance.** On 7 items McNemar's exact test needs at
+least 6 changes, all in one direction, for p < 0.05; C2 can settle only 6 and C1
+only 2, so a C1 effect on the hard items cannot reach significance. The 7 items
+were also selected *because* judges missed them, so some improvement is expected
+from regression to the mean alone; the fresh C0 runs measure how much.
 
 ## What's contingent vs. what's robust
 
