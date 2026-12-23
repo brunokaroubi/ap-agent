@@ -34,6 +34,11 @@ reproduction. Two things happened:
 | Subtle-item accuracy, smaller model | 70% | 50% |
 | "Smaller model is more honest" | held | **reversed** |
 
+*Corrected December 2026: the July 0.92 comes from a separate, earlier run of the
+26 items; within the saved 36-item run the same items give 0.85. The report also
+corrects the position-bias result: `gpt-oss-120b` favors the first-listed answer,
+not the second.*
+
 Same gold set, harness, protocol, `temperature=0` — only the judges changed.
 **That is the result:** an LLM-eval headline was contingent on a specific model
 pair that vanished within a quarter, and re-running flipped it. What survives
@@ -72,14 +77,14 @@ points, p ≈ 0).
 The agent is standard Pydantic-AI; the evaluation layer is the contribution.
 
 - **LLM-as-judge calibration as an inter-rater reliability problem**: Cohen's
-  and Fleiss' kappa on judge–human agreement, bootstrapped CIs on kappa,
-  position-bias tests (A/B swap), verbosity-bias correlation, reliability
-  curves for judge confidence.
+  and Fleiss' kappa on inter-judge agreement, bootstrapped CIs on kappa,
+  position-bias test (A/B swap), answer-length check, accuracy against the
+  human labels, reliability curves for judge confidence.
 - **Task-level metrics** on the concrete deliverables: per-field accuracy and
   line-item F1 on extraction, precision/recall per anomaly category.
-- **Deterministic + LLM hybrid** where appropriate: duplicate detection is
-  rules; subtler anomalies use the LLM. The eval treats the hybrid as a single
-  system but reports where each branch contributed.
+- **Deterministic where possible**: anomaly detection (duplicates, amount
+  outliers, off-cadence, missing PO) is entirely rule-based. The LLM is used for
+  extraction, Q&A and judging.
 - **Record/replay** of every LLM call, so the billed legs reproduce offline
   with no API key (see below).
 
@@ -142,9 +147,12 @@ API key, and `--replay` reproduces the full report from the committed cache
 ap-agent/
   pyproject.toml            uv project (deps + lockfile); environment.yml kept as a conda fallback
   .env.example              template for GROQ_API_KEY (default provider)
-  configs/defaults.yaml     model IDs, cost caps, judge protocol settings
+  configs/defaults.yaml     model IDs, cost caps, anomaly thresholds, judge settings
   scripts/
     generate_invoices.py    deterministic synthetic invoice + label generator
+    generate_qa_skeleton.py, append_qa_subtle_items.py   how qa_gold.json was built
+    print_ground_truth.py   writes data/ground_truth_reference.md
+    compare_runs.py         item-level July vs October comparison
   src/
     schemas.py              Pydantic types: Invoice, LineItem, Anomaly, ...
     store.py                vendor history store (in-memory + JSON snapshot)
@@ -158,8 +166,8 @@ ap-agent/
     judge.py                LLM-as-judge (single + pairwise with CoT)
     llm_cache.py            record/replay cache for offline reproduction
     harness.py              driver: runs every leg and writes results/
-  data/invoices/            gitignored generated invoices + ground_truth.json
-  results/                  eval outputs (csv + json) + llm_cache.json
+  data/                     generated invoices, ground truth, vendor store, Q&A gold set
+  results/                  report.md, eval outputs (json), llm_cache.json
   tests/
 ```
 
@@ -171,6 +179,9 @@ The eval harness has three cost dials in `configs/defaults.yaml`:
 - `eval.judge.models` — list of judge models (adding more increases cost linearly)
 
 The default models are Groq-hosted, so a full run (~50 invoices, 2 judges) is
-free on Groq's free tier (roughly $1 on paid pricing). The `--no-llm` and
+free on Groq's free tier (roughly $1 on paid pricing). In December 2026 that tier
+allowed 100 requests per day per model, and `gpt-oss-120b` needs 122, so split a
+live run over two days: `--record --only extraction`, then `--record --only judge`.
+The `--no-llm` and
 `--replay` paths cost nothing and need no API key — `--replay` reproduces the
 full report from the committed cache.

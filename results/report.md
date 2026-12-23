@@ -42,6 +42,16 @@ record/replay cache) to know when they have.
 | "Smaller model is more honest" | held | **reversed** |
 | Position bias (first-listed judge) | p = 0.13 (not sig.) | **p = 0.004 (significant)** |
 
+> **Corrections (December 2026).** The table shows the numbers as first published.
+>
+> - *Position bias:* both p-values come from a test that did not measure position
+>   bias. Corrected for October, `gpt-oss-120b` favors the **first**-listed answer
+>   (p = 0.006); see [Position bias](#position-bias-first-listed-judge-gpt-oss-120b-ab-swap-on-all-36).
+>   July cannot be corrected, because its swapped verdicts were not saved.
+> - *July κ on the trivial items:* 0.92 comes from an earlier, separate run of the
+>   26 items. In the saved July run of all 36 items, the same 26 give κ = 0.85. The
+>   like-for-like drop is therefore 0.85 → 0.61, smaller than 0.92 → 0.61.
+
 Same gold set, same harness, same protocol, same `temperature=0`. The judge
 pair changed — and the headline changed with it. But the item-level comparison
 below shows that the change of judge is not the whole story.
@@ -171,14 +181,26 @@ The larger model is the stronger judge on the subtle honesty items (+30 points)
 
 ### Position bias (first-listed judge: gpt-oss-120b, A/B swap on all 36)
 
-- Prefer-first rate: **0.25** (n = 36)
-- Wilson 95% CI: [0.138, 0.411]
-- Two-sided binomial p vs 0.5: **0.004 (significant)**
+**Corrected December 2026.** On 12 of the 36 items the judge's pick depended on
+the order in which the answers were shown:
 
-Unlike July (where position bias was not significant), gpt-oss-120b shows a
-real, significant tendency to favor the *second*-listed answer. A position-bias
-test earns its keep precisely because the answer differs by model — you cannot
-assume it away.
+- Picked the first-listed answer in both orders: **11** items
+- Picked the second-listed answer in both orders: **1** item
+- First-listed share of those 12: **0.92**, Wilson 95% CI [0.65, 0.99]
+- Two-sided exact binomial p vs 0.5: **0.006 (significant)**
+
+So `gpt-oss-120b` has a significant tendency to favor the *first*-listed answer.
+The other 24 picks followed the answer, not its position. Only this judge was run
+in both orders, once each, so this says nothing about `gpt-oss-20b`.
+
+*What was wrong.* This section first reported a "prefer-first rate" of 0.25
+(n = 36, CI [0.138, 0.411], p = 0.004) and concluded that the judge favors the
+*second*-listed answer. That number was the share of items where the judge chose
+the same *answer* (candidate A) in both orders. It depends on which answer is
+better, not on position, and 0.5 is not its expected value for an unbiased judge.
+The conclusion had the wrong direction. The old field stays in
+`judge_calibration.json` so that the published file still reproduces; the
+corrected test is in `results/bias_checks.json`.
 
 ### Confidence calibration (Brier)
 
@@ -195,6 +217,13 @@ July's llama was (Brier 0.40).
 Spearman ρ between judge score and total candidate length = **−0.37** (p = 0.0015,
 n = 72). A weak-to-moderate signal, not a strict paired verbosity-bias test;
 retained as a caveat, not a headline.
+
+**Correction (December 2026).** This correlation cannot show verbosity bias at
+all: it uses the *combined* length of both answers, which says nothing about
+which one is longer. A direct count on the 30 items whose answers differ in
+length: `gpt-oss-120b` picked the longer answer 22 times and `gpt-oss-20b` 19
+times, but the gold key itself favors the longer answer on 24. This gold set
+gives no evidence of a verbosity bias, and cannot separate one from accuracy.
 
 ## Deterministic anomaly detection (no LLM, no cost)
 
@@ -234,7 +263,8 @@ Fixed by normalizing to `f"{float(x):.2f}"`. Auditing your own eval is the point
 Every LLM call routes through a content-addressed cache
 (`eval/llm_cache.py`, keyed on model + output-type + exact prompt). Downstream
 metrics are seeded, so a replay reproduces the numbers above **exactly, offline,
-with no API key and no cost**:
+with no API key and no cost** (the test suite checks this, up to floating-point
+rounding):
 
 ```bash
 uv sync
