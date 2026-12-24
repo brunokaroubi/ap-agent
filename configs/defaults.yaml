@@ -3,7 +3,6 @@ agent:
   # retired by Groq. Re-run 2026-10-08 uses the gpt-oss family, which is a
   # same-lab size comparison (120b vs 20b) for the judge calibration below.
   model: "groq:openai/gpt-oss-120b"
-  max_retries: 2
   temperature: 0.0
 
 generation:
@@ -19,18 +18,16 @@ anomaly_rules:
 
 eval:
   max_invoices: 50
-  # Sleep between LLM requests to stay under free-tier rate limits
-  # (Groq llama-3.3-70b free tier: ~6K TPM). At ~2.5K tok/invoice a 3s
-  # delay yields ~50K TPM effective — well under the limit.
+  # Sleep between LLM requests. This only spaces the calls out: it does not
+  # keep a run inside Groq's free tier, which in December 2026 allowed 8,000
+  # tokens per minute and 100 requests per day for each gpt-oss model.
   rate_limit_delay_s: 3.0
   judge:
     models:
       - "groq:openai/gpt-oss-120b"
       - "groq:openai/gpt-oss-20b"
     max_items: 50
-    protocol: "pairwise"       # or "single"
     swap_ab_for_position_test: true
-    n_position_swaps: 20
   bootstrap:
     n_boot: 500
     alpha: 0.05

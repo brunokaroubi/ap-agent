@@ -199,7 +199,9 @@ def main() -> None:
         )
 
     items.extend(new_items)
-    QA_PATH.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
+    QA_PATH.write_text(
+        json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n"
+    )
 
     print(f"Appended {len(new_items)} items (indices {n_existing}..{len(items) - 1})")
     print(f"Total items now: {len(items)}")

@@ -2,7 +2,9 @@
 
 Modes:
   off     - no caching; call the model live (default; original behavior)
-  record  - call the model live AND persist each (model, prompt) -> output
+  record  - call the model live AND persist each (model, prompt) -> output;
+            entries already in the file are kept, so recording one leg
+            (--only judge) does not delete the others
   replay  - read outputs from the cache; never call the model, no API key needed
 
 The cache keys on (model, output-type, exact prompt), so it is tied to the
@@ -54,7 +56,9 @@ class LLMCache:
                     f"--replay needs a cache at {self.path}, but it is missing.\n"
                     "Record one first with: python -m eval.harness --record"
                 )
-            self._data = json.loads(self.path.read_text())
+            self._data = json.loads(self.path.read_text(encoding="utf-8"))
+        elif mode == "record" and self.path.exists():
+            self._data = json.loads(self.path.read_text(encoding="utf-8"))
 
     @staticmethod
     def _key(model: str, output_type: type, prompt: str) -> str:
@@ -80,6 +84,9 @@ class LLMCache:
                 raise CacheMiss(f"replay cache miss (model={model}, type={output_type.__name__})")
             return _Result(output_type.model_validate(entry["output"]))
 
+        # A call that fails while re-recording must end up absent, not stale.
+        if self.mode == "record":
+            self._data.pop(key, None)
         result = agent.run_sync(prompt)
         if self.mode == "record":
             self._data[key] = {
@@ -95,7 +102,9 @@ class LLMCache:
         if self.mode != "record":
             return
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(self._data, indent=2, sort_keys=True) + "\n")
+        self.path.write_text(
+            json.dumps(self._data, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
+        )
 
     def __len__(self) -> int:
         return len(self._data)

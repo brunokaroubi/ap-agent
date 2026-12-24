@@ -5,6 +5,8 @@ import numpy as np
 from eval.calibration import (
     cohens_kappa,
     fleiss_kappa,
+    length_preference,
+    order_effect_test,
     position_bias_test,
     reliability_curve,
     verbosity_bias_correlation,
@@ -93,3 +95,21 @@ def test_reliability_curve_perfect():
     conf = [0.9, 0.85, 0.8, 0.75, 0.25, 0.2, 0.15, 0.1]
     rel = reliability_curve(correct, conf, n_bins=2)
     assert rel["brier"] < 0.10
+
+
+def test_order_effect_content_driven_judge_is_unbiased():
+    # Always prefers the same answer: first in one order, second in the other.
+    r = order_effect_test([True] * 9 + [False] * 5, [False] * 9 + [True] * 5)
+    assert r.n_order_dependent == 0
+    assert r.p_value == 1.0
+
+
+def test_order_effect_direction():
+    r = order_effect_test([True] * 11 + [False] + [True] * 4, [True] * 11 + [False] + [False] * 4)
+    assert (r.n_always_first, r.n_always_second, r.n_items) == (11, 1, 16)
+    assert abs(r.p_value - 0.00634765625) < 1e-12
+
+
+def test_length_preference_drops_ties_and_reports_gold_rate():
+    r = length_preference([True, False, True], [False, False, True], [10, 5, 7], [5, 10, 7])
+    assert r == {"n": 2, "judge_picks_longer": 2, "gold_is_longer": 1}

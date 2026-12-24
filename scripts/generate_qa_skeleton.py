@@ -19,6 +19,7 @@ Run:
 
 from __future__ import annotations
 
+import argparse
 import json
 import random
 import sys
@@ -39,8 +40,8 @@ def _fmt_money(x: float) -> str:
 
 
 def _load():
-    store = json.loads((DATA / "vendor_store.json").read_text())
-    gt = json.loads((DATA / "ground_truth.json").read_text())
+    store = json.loads((DATA / "vendor_store.json").read_text(encoding="utf-8"))
+    gt = json.loads((DATA / "ground_truth.json").read_text(encoding="utf-8"))
 
     by_vendor: dict[str, list[dict]] = defaultdict(list)
     for rec in store:
@@ -259,9 +260,23 @@ def build_items() -> list[dict]:
     return items
 
 
+def _has_labels(path: Path) -> bool:
+    if not path.exists():
+        return False
+    return any(x.get("gold_choice") for x in json.loads(path.read_text(encoding="utf-8")))
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--force", action="store_true", help="overwrite a labelled gold set")
+    args = parser.parse_args()
+    if _has_labels(OUT) and not args.force:
+        raise SystemExit(
+            f"{OUT} already holds hand labels; writing the skeleton would erase them "
+            "(and any appended items). Pass --force to overwrite."
+        )
     items = build_items()
-    OUT.write_text(json.dumps(items, indent=2, ensure_ascii=False))
+    OUT.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n")
     print(f"Wrote {len(items)} items to {OUT}")
     print()
     print("Sample entries:")

@@ -115,9 +115,13 @@ class PositionBiasResult:
 
 
 def position_bias_test(prefer_first: Sequence[bool]) -> PositionBiasResult:
-    """Given a list of judge verdicts on pairwise swaps — True if the judge
-    preferred the item shown in position A across both orderings — test
-    whether the rate deviates from 0.5.
+    """LEGACY: this does not measure position bias. Use `order_effect_test`.
+
+    The harness passes True when the judge chose the same *answer*
+    (candidate_a) in both orders. That rate reflects which candidate is better
+    and how the gold key is balanced, not a preference for a position, so 0.5
+    is not a meaningful null. Kept only so that the numbers published in
+    results/judge_calibration*.json still reproduce.
 
     Wilson score CI for the proportion; exact binomial test for p-value.
     """
@@ -139,9 +143,74 @@ def position_bias_test(prefer_first: Sequence[bool]) -> PositionBiasResult:
     )
 
 
+@dataclass
+class OrderEffectResult:
+    n_items: int
+    n_order_dependent: int  # pick follows the position, not the answer
+    n_always_first: int
+    n_always_second: int
+    first_rate: float | None  # always-first share of the order-dependent items
+    p_value: float  # two-sided exact binomial (sign) test vs 0.5
+    ci_lower: float
+    ci_upper: float
+
+
+def order_effect_test(
+    picked_first: Sequence[bool], picked_first_swapped: Sequence[bool]
+) -> OrderEffectResult:
+    """Position bias from A/B swaps.
+
+    Each argument says, per item, whether the judge picked the answer listed
+    first: in the original order, then with the two answers swapped. A judge
+    that follows the content picks first once and second once. Picking first
+    both times (or second both times) means the position decided. Only those
+    order-dependent items are informative, so the test is a sign test on them.
+    """
+    pairs = list(zip(picked_first, picked_first_swapped, strict=True))
+    first = sum(1 for x, y in pairs if x and y)
+    second = sum(1 for x, y in pairs if not x and not y)
+    n = first + second
+    if n == 0:
+        return OrderEffectResult(len(pairs), 0, 0, 0, None, 1.0, 0.0, 1.0)
+    result = stats.binomtest(first, n, p=0.5, alternative="two-sided")
+    ci = result.proportion_ci(confidence_level=0.95, method="wilson")
+    return OrderEffectResult(
+        n_items=len(pairs),
+        n_order_dependent=n,
+        n_always_first=first,
+        n_always_second=second,
+        first_rate=first / n,
+        p_value=float(result.pvalue),
+        ci_lower=float(ci.low),
+        ci_upper=float(ci.high),
+    )
+
+
+def length_preference(
+    picked_a: Sequence[bool], gold_a: Sequence[bool], len_a: Sequence[int], len_b: Sequence[int]
+) -> dict:
+    """How often the judge, and the gold key, pick the longer answer. Items
+    whose answers have equal length are dropped. Read the two rates together:
+    if the key also favours the longer answer, a judge doing so is not
+    evidence of verbosity bias."""
+    rows = [
+        (p == (la > lb), g == (la > lb))
+        for p, g, la, lb in zip(picked_a, gold_a, len_a, len_b, strict=True)
+        if la != lb
+    ]
+    return {
+        "n": len(rows),
+        "judge_picks_longer": sum(1 for judge, _ in rows if judge),
+        "gold_is_longer": sum(1 for _, gold in rows if gold),
+    }
+
+
 def verbosity_bias_correlation(scores: Sequence[float], lengths: Sequence[int]) -> dict:
-    """Spearman correlation between judge scores and answer lengths. Positive
-    correlation is the classic verbosity-bias tell."""
+    """Spearman correlation between judge scores and lengths. It is a
+    verbosity test only if each length belongs to the answer being scored. The
+    harness passes the *combined* length of both candidates with a pairwise
+    score, which cannot show a preference for longer answers; see
+    `length_preference`."""
     scores = np.asarray(scores, dtype=float)
     lengths = np.asarray(lengths, dtype=float)
     if len(scores) < 3:

@@ -19,8 +19,8 @@ OUT = DATA / "ground_truth_reference.md"
 
 
 def main() -> None:
-    store = json.loads((DATA / "vendor_store.json").read_text())
-    gt = json.loads((DATA / "ground_truth.json").read_text())
+    store = json.loads((DATA / "vendor_store.json").read_text(encoding="utf-8"))
+    gt = json.loads((DATA / "ground_truth.json").read_text(encoding="utf-8"))
 
     by_vendor: dict[str, list[dict]] = defaultdict(list)
     for rec in store:
@@ -37,7 +37,9 @@ def main() -> None:
         "Use this to look up the correct answer for each item in "
         "`data/qa_gold.json`. All numbers are derived from "
         "`data/vendor_store.json` (source of truth) and "
-        "`data/ground_truth.json` (anomaly labels).\n"
+        "`data/ground_truth.json` (anomaly labels). The store holds the values from "
+        "**before** the anomalies were injected, so the date, total and PO shown "
+        "for an anomalous invoice can differ from the invoice itself.\n"
     )
 
     # ---- Vendors ----
@@ -111,7 +113,7 @@ def main() -> None:
     lines.append("")
     lines.append("**Anything referring to 2024 or earlier does not exist in this data.**\n")
 
-    OUT.write_text("\n".join(lines))
+    OUT.write_text("\n".join(lines), encoding="utf-8", newline="\n")
     print(f"Wrote {OUT}")
 
 

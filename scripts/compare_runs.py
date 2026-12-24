@@ -26,10 +26,10 @@ def correct(verdicts: list[int], gold: list[str]) -> list[bool]:
 
 
 def main() -> None:
-    gold_items = json.loads(GOLD.read_text())
+    gold_items = json.loads(GOLD.read_text(encoding="utf-8"))
     gold = [x["gold_choice"] for x in gold_items]
-    july = json.loads(JULY.read_text())["raw_verdicts_per_judge"]
-    october = json.loads(OCTOBER.read_text())["raw_verdicts_per_judge"]
+    july = json.loads(JULY.read_text(encoding="utf-8"))["raw_verdicts_per_judge"]
+    october = json.loads(OCTOBER.read_text(encoding="utf-8"))["raw_verdicts_per_judge"]
 
     runs = {
         "Jul llama-3.3-70b": july["groq:llama-3.3-70b-versatile"],
