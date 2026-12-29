@@ -353,6 +353,17 @@ def report(res: dict) -> None:
         print(f"  {_name(cell):<14} all {_pct(x['all'])}   other 29: {_pct(x['other'])}")
     for c, x in res["verdict_changes"]["by_judge"].items():
         print(f"  120b vs 20b {c} {_pct(x)}")
+    for key, label in (
+        ("condition_minus_judge", "all 36"),
+        ("condition_minus_judge_other", "other 29, post hoc"),
+    ):
+        for c, x in res["verdict_changes"][key].items():
+            if x["n"]:
+                print(
+                    f"  C0->{c} vs judge swap ({label}): {x['changed_by_condition']:.3f} vs "
+                    f"{x['changed_by_judge']:.3f}, difference {x['difference']:+.3f} "
+                    f"[{x['difference_ci'][0]:+.3f}, {x['difference_ci'][1]:+.3f}]"
+                )
     for cell, x in res["stability"].items():
         if x["n"]:
             print(f"  repeats {_name(cell):<11} {_pct(x)} items unstable")

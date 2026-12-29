@@ -263,3 +263,26 @@ def test_october_position_bias_favours_the_first_answer():
     october = cs.october_verdicts(GOLD)
     b = cs.position_bias(october[M120, "C0", 0, "ab"], october[M120, "C0", 0, "ba"])
     assert (b["follows_first"], b["follows_second"]) == (11, 1)
+
+
+def _assert_close(got, want, path="results"):
+    if isinstance(want, dict):
+        assert got.keys() == want.keys(), path
+        for k in want:
+            _assert_close(got[k], want[k], f"{path}.{k}")
+    elif isinstance(want, list):
+        assert len(got) == len(want), path
+        for i, (g, w) in enumerate(zip(got, want, strict=True)):
+            _assert_close(g, w, f"{path}[{i}]")
+    elif isinstance(want, float):
+        assert got == pytest.approx(want, abs=1e-9), path
+    else:
+        assert got == want, path
+
+
+def test_committed_results_match_the_replayed_cache():
+    calls = [c for judge_calls in ce.all_calls().values() for c in judge_calls]
+    entries = cs.CallStore(ce.CACHE_PATH).entries
+    assert len(entries) == len(calls) == 1296
+    res = cs.analyse(cs.collect(calls, entries), cs.october_verdicts(GOLD), GOLD)
+    _assert_close(res, json.loads(ce.RESULTS_PATH.read_text(encoding="utf-8")))

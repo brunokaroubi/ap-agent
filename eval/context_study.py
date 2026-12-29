@@ -410,6 +410,17 @@ def analyse(v: Verdicts, october: Verdicts, gold: list[dict]) -> dict:
         },
         "by_judge": {c: changed(maj[j1, c], maj[j2, c]) for c in CONDITIONS},
         "condition_minus_judge": {c: _condition_vs_judge(maj, j1, j2, c) for c in ("C1", "C2")},
+        # Post hoc: both judges missed every hard item, so at baseline those can only
+        # change with the condition. Same comparison without them.
+        "condition_minus_judge_other": {
+            c: _condition_vs_judge(
+                {k: {i: p for i, p in x.items() if i not in HARD} for k, x in maj.items()},
+                j1,
+                j2,
+                c,
+            )
+            for c in ("C1", "C2")
+        },
     }
 
     out["hard_items"] = {
