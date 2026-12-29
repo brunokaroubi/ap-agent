@@ -210,6 +210,169 @@ only 2, so a C1 effect on the hard items cannot reach significance. The 7 items
 were also selected *because* judges missed them, so some improvement is expected
 from regression to the mean alone; the fresh C0 runs measure how much.
 
+### Results (added 2026-12-29)
+
+The run is complete: 1,296 of 1,296 calls, from 2026-12-23 11:06 to 2026-12-29
+14:41, no item missing. The hypotheses above were committed at 11:05 on 23
+December, before the first call, but pushed to GitHub only that evening, when 126
+of each judge's 648 calls were done. Everything below comes from
+`results/context_cache.jsonl`, offline and without an API key:
+
+```bash
+uv run python -m scripts.context_experiment --replay
+```
+
+**In short.** Shown the records, both judges recover almost all of the seven hard
+items. Shown only the column names, they recover five of seven, but partly by
+becoming more sceptical rather than better informed, and they lose some other
+items. The second half of the primary hypothesis failed: other verdicts moved too.
+
+#### Accuracy
+
+Majority of 3 repeats, original order, with Wilson 95% CIs:
+
+| Judge | Condition | Hard (7) | Other trivial (21) | Other subtle (8) | All (36) |
+|---|---|---:|---:|---:|---:|
+| 120b | C0 baseline | 0 [0.00, 0.35] | 17 [0.60, 0.92] | 7 [0.53, 0.98] | 24 [0.50, 0.80] |
+| 120b | C1 schema | 5 [0.36, 0.92] | 14 [0.45, 0.83] | 8 [0.68, 1.00] | 27 [0.59, 0.86] |
+| 120b | C2 records | 7 [0.65, 1.00] | 19 [0.71, 0.97] | 7 [0.53, 0.98] | 33 [0.78, 0.97] |
+| 20b | C0 baseline | 0 [0.00, 0.35] | 18 [0.65, 0.95] | 6 [0.41, 0.93] | 24 [0.50, 0.80] |
+| 20b | C1 schema | 5 [0.36, 0.92] | 15 [0.50, 0.86] | 8 [0.68, 1.00] | 28 [0.62, 0.88] |
+| 20b | C2 records | 6 [0.49, 0.97] | 20 [0.77, 0.99] | 8 [0.68, 1.00] | 34 [0.82, 0.98] |
+
+Averaging every verdict over both orders gives the same picture for all 36 items:
+65% → 73% → 93% for 120b and 62% → 78% → 93% for 20b (C0 → C1 → C2).
+
+McNemar's exact test, items gained / lost (p unadjusted):
+
+| Comparison | Hard (7) | Other (29) | All (36) |
+|---|---|---|---|
+| 120b, C0 → C1 | +5 / −0, p = 0.062 | +1 / −3, p = 0.62 | +6 / −3, p = 0.51 |
+| 120b, C0 → C2 | +7 / −0, **p = 0.016** | +5 / −3, p = 0.73 | +12 / −3, **p = 0.035** |
+| 20b, C0 → C1 | +5 / −0, p = 0.062 | +3 / −4, p = 1.00 | +8 / −4, p = 0.39 |
+| 20b, C0 → C2 | +6 / −0, **p = 0.031** | +5 / −1, p = 0.22 | +11 / −1, **p = 0.006** |
+| 20b → 120b, C0 | +0 / −0, p = 1.00 | +3 / −3, p = 1.00 | +3 / −3, p = 1.00 |
+| 20b → 120b, C1 | +1 / −1, p = 1.00 | +3 / −4, p = 1.00 | +4 / −5, p = 1.00 |
+| 20b → 120b, C2 | +1 / −0, p = 1.00 | +0 / −2, p = 0.50 | +1 / −2, p = 1.00 |
+
+C1 → C2 is not significant for either judge (all items: +8 / −2, p = 0.11 for both).
+
+#### The seven hard items
+
+Repeats (out of 3, original order) in which the judge picks the correct answer:
+
+| Item | Question | 120b C0 | 120b C1 | 120b C2 | 20b C0 | 20b C1 | 20b C2 |
+|---:|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| 14 | Is INV-00033 flagged, and why? | 0 | 0 | 3 | 0 | 0 | 2 |
+| 16 | Was INV-00002 flagged? | 0 | 0 | 3 | 0 | 3 | 3 |
+| 18 | How much have I spent with Zephyr Solutions? | 0 | 3 | 3 | 0 | 3 | 3 |
+| 19 | How much have I spent with Meridian Consulting? | 0 | 3 | 3 | 0 | 0 | 3 |
+| 20 | How much have I spent with Northwind Traders? | 0 | 3 | 3 | 0 | 3 | 3 |
+| 27 | What percentage went to consulting services? | 0 | 3 | 3 | 0 | 3 | 1 |
+| 29 | What's my average payment lag by vendor? | 1 | 3 | 3 | 0 | 3 | 3 |
+
+There is no sign of regression to the mean here: run afresh, both judges still
+miss all seven at baseline by majority.
+
+#### The hypotheses, one by one
+
+- **Accuracy rises on the hard items: supported for the records.** The
+  improvement is significant for each judge in C2 (p = 0.016 and 0.031), though
+  not after a Holm correction over the four hard-item tests. In C1 it goes the
+  same way (5 of 7 each), but p = 0.062 is the smallest value five changes can give.
+- **At most 3 of the other 29 verdicts change: not supported, in any cell.** 120b
+  changed 4 (C1) and 8 (C2), 20b changed 7 and 6. In C2 the changes are mostly
+  corrections (+5 / −3 and +5 / −1); in C1 they are not (+1 / −3 and +3 / −4).
+- **C1 helps on at most 2 hard items: wrong.** It helped on 5, for both judges. On
+  items 18–20 the column names cannot show that a vendor is missing. The
+  rationales give another reason: "only the schema" was provided, so a precise
+  figure looks invented and the cautious answer wins. The same scepticism costs
+  accuracy where the specific answer is right. On items 0 and 3, 120b now prefers
+  the wrong total because the right answer also states the number of invoices.
+- **C2 helps on at most 6 hard items: exceeded by 120b, by elimination.** On item
+  14 the store cannot confirm the key. The judges noticed that none of this
+  vendor's invoices has a PO, ruled out "missing PO", and kept the other answer.
+
+Nearly all remaining C2 errors were flagged in advance as items the store cannot
+settle or where it contradicts the key: 11, 13 and 31 for 120b, and 11 for 20b. On
+11 and 31 the judges follow the records and the *key* is what disagrees with
+them. The one exception is item 27 for 20b.
+
+#### The commenter's question: columns or judge?
+
+Share of the 36 majority verdicts that change:
+
+| | Changing the condition (same judge) | Changing the judge (same condition) | Difference [95% bootstrap CI] |
+|---|---:|---:|---:|
+| Column names (C0 → C1) | 29% | 21% | +8 points [−6, +22] |
+| Records (C0 → C2) | 38% | 13% | **+25 points [+11, +39]** |
+
+Noise floor: two single runs of the same judge on the same prompt differ on 8% of
+items on average (4–11% depending on the cell).
+
+**Does knowing which columns exist change the verdict more than changing the
+judge? Not detectably. Showing the records does.** One caution, added after seeing
+the results: the seven hard items were chosen because both judges missed them, so
+at baseline they can only move with the condition, never with the judge. On the
+other 29 items, columns change *fewer* verdicts than the judge does (19% against
+22%, −3 points [−17, +7]), and the advantage of the records shrinks to
+borderline (24% against 14%, +10 points [0, +24]).
+
+#### Agreement, position bias, stability
+
+| | C0 | C1 | C2 |
+|---|---:|---:|---:|
+| Cohen's κ between judges [95% CI] | 0.67 [0.44, 0.89] | 0.51 [0.22, 0.77] | 0.83 [0.63, 1.00] |
+| 120b: order-dependent items (follow first / second answer) | 14 (13 / 1), **p = 0.002** | 16 (14 / 2), **p = 0.004** | 1 (1 / 0), p = 1.00 |
+| 20b: order-dependent items (follow first / second answer) | 9 (4 / 5), p = 1.00 | 14 (9 / 5), p = 0.42 | 2 (0 / 2), p = 0.50 |
+| 120b: prefer-first rate, both orders | 0.67 | 0.67 | 0.51 |
+| 20b: prefer-first rate, both orders | 0.49 | 0.56 | 0.47 |
+| 120b: items that change across 3 repeats | 5 of 36 | 3 of 36 | 2 of 36 |
+| 20b: items that change across 3 repeats | 6 of 36 | 4 of 36 | 5 of 36 |
+
+- **The large judge favours whichever answer comes first, until it sees the
+  records.** The October verdicts, compared item by item, lean the same way (11
+  items follow the first answer, 1 the second).
+- **Both judges are far less order-dependent with the records:** 14 → 1 items for
+  120b and 9 → 2 for 20b. Without them, many verdicts are close to a guess.
+- The κ intervals overlap, so the changes in agreement are not established.
+- Since October, the baseline majority differs from the published single run on 3
+  of 36 items for each judge. On the ten subtle items the October gap (80% against
+  50%) is now 7 against 6 correct.
+
+#### What is and is not established with n = 36
+
+**Statistically supported on this set:** the records raise each judge's accuracy
+overall and on the hard items (unadjusted p-values); they change more verdicts
+than swapping the judge does, over the full set; 120b favours the first-listed
+answer when it has no records.
+
+**Not established:** any effect of the column names on accuracy; that column names
+matter more, or less, than the judge; any accuracy difference between the two
+judges, in any condition; any difference in κ between conditions; an accuracy gain
+from the records outside the seven hard items.
+
+#### Limitations
+
+- **The hard items were selected on failure**, so gains on them, and on all 36,
+  overstate what a fresh set of questions would show.
+- **C1 mixes two things:** the field names, and the statement that values are not
+  shown. The second may drive the scepticism. Separating them needs another
+  condition, for example the same sentence without the field list.
+- **The store is not a perfect reference.** It holds pre-anomaly values, and it
+  contradicts the key on items 11 and 31, so C2 accuracy is slightly understated.
+- **C2 gives the judge an easy lookup:** 5 relevant records, or all 60. A real
+  ledger would need retrieval, which can fail.
+- **Repeats are not independent items.** They reduce noise in each verdict; the
+  sample size is still 36.
+- Invalid replies (23 requests answered HTTP 400) were asked again until valid;
+  20 of the 21 calls affected were in C2.
+- Two judges from one family, one provider, synthetic invoices.
+
+**Practical conclusion.** On questions that only the records can settle, a judge
+without them tended to reward the answer that sounded more specific. Naming the columns makes it more
+cautious; showing the rows lets it check. Changing to a bigger judge did neither.
+
 ## What's contingent vs. what's robust
 
 The specific July claims were **contingent** on the llama/gpt-oss pair:
