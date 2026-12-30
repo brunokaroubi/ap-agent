@@ -57,9 +57,14 @@ class LLMCache:
             self._data = json.loads(self.path.read_text())
 
     @staticmethod
-    def _key(model: str, output_type: type, prompt: str) -> str:
+    def _key(model: str, output_type: type, prompt: str, run_id: str | None = None) -> str:
+        """Cache key. `run_id` separates repeated runs of an identical prompt;
+        without it the key is the original one, so existing entries stay valid."""
         h = hashlib.sha256()
-        for part in (model, output_type.__name__, prompt):
+        parts = [model, output_type.__name__, prompt]
+        if run_id is not None:
+            parts.append(run_id)
+        for part in parts:
             h.update(part.encode("utf-8"))
             h.update(b"\x00")
         return h.hexdigest()

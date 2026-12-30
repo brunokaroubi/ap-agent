@@ -1,0 +1,600 @@
+{
+  "routes": {
+    "code": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      32,
+      33
+    ],
+    "judge": [
+      22,
+      23,
+      24,
+      34,
+      35
+    ],
+    "review": [
+      31
+    ]
+  },
+  "code_by_source": {
+    "store": 22,
+    "store + invoices + rules": 8
+  },
+  "code_matches_key": 30,
+  "code_disagrees_with_key": [],
+  "hard_items_decided_by_code": [
+    14,
+    16,
+    18,
+    19,
+    20,
+    27,
+    29
+  ],
+  "n_code": 30,
+  "judges_correct": {
+    "groq:openai/gpt-oss-120b|C0": {
+      "code_items": 18,
+      "judge_items": 5,
+      "all_items": 24,
+      "code_then_judge": 36
+    },
+    "groq:openai/gpt-oss-120b|C1": {
+      "code_items": 21,
+      "judge_items": 5,
+      "all_items": 27,
+      "code_then_judge": 36
+    },
+    "groq:openai/gpt-oss-120b|C2": {
+      "code_items": 28,
+      "judge_items": 5,
+      "all_items": 33,
+      "code_then_judge": 35
+    },
+    "groq:openai/gpt-oss-20b|C0": {
+      "code_items": 18,
+      "judge_items": 5,
+      "all_items": 24,
+      "code_then_judge": 36
+    },
+    "groq:openai/gpt-oss-20b|C1": {
+      "code_items": 22,
+      "judge_items": 5,
+      "all_items": 28,
+      "code_then_judge": 36
+    },
+    "groq:openai/gpt-oss-20b|C2": {
+      "code_items": 28,
+      "judge_items": 5,
+      "all_items": 34,
+      "code_then_judge": 36
+    }
+  },
+  "items": [
+    {
+      "item": 0,
+      "question": "How much did I spend on Acme Cloud Services in total?",
+      "check": "vendor_spend",
+      "source": "store",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "Acme Cloud Services: total $4,131.27"
+    },
+    {
+      "item": 1,
+      "question": "How much did I spend on Blue Ridge Logistics in total?",
+      "check": "vendor_spend",
+      "source": "store",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "Blue Ridge Logistics: total $7,227.96"
+    },
+    {
+      "item": 2,
+      "question": "How much did I spend on Corner Coffee Co. in total?",
+      "check": "vendor_spend",
+      "source": "store",
+      "passes": [
+        false,
+        true
+      ],
+      "route": "code",
+      "pick": "B",
+      "key": "B",
+      "evidence": "Corner Coffee Co.: total $969.08"
+    },
+    {
+      "item": 3,
+      "question": "How much did I spend on Delta Print Shop in total?",
+      "check": "vendor_spend",
+      "source": "store",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "Delta Print Shop: total $2,081.13"
+    },
+    {
+      "item": 4,
+      "question": "How many invoices do I have from Eastwind Legal LLP?",
+      "check": "invoice_count",
+      "source": "store",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "Eastwind Legal LLP: 5 invoices"
+    },
+    {
+      "item": 5,
+      "question": "How many invoices do I have from Foxtrot Facilities?",
+      "check": "invoice_count",
+      "source": "store",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "Foxtrot Facilities: 5 invoices"
+    },
+    {
+      "item": 6,
+      "question": "How many invoices do I have from Grove Web Studio?",
+      "check": "invoice_count",
+      "source": "store",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "Grove Web Studio: 5 invoices"
+    },
+    {
+      "item": 7,
+      "question": "When was the most recent invoice from Harbor Insurance Brokers?",
+      "check": "latest_invoice",
+      "source": "store",
+      "passes": [
+        false,
+        true
+      ],
+      "route": "code",
+      "pick": "B",
+      "key": "B",
+      "evidence": "Harbor Insurance Brokers: latest invoice 2025-05-03"
+    },
+    {
+      "item": 8,
+      "question": "When was the most recent invoice from Ivy Analytics?",
+      "check": "latest_invoice",
+      "source": "store",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "Ivy Analytics: latest invoice 2025-05-10"
+    },
+    {
+      "item": 9,
+      "question": "When was the most recent invoice from Juniper Office Supplies?",
+      "check": "latest_invoice",
+      "source": "store",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "Juniper Office Supplies: latest invoice 2025-03-07"
+    },
+    {
+      "item": 10,
+      "question": "Is invoice INV-00006 from Blue Ridge Logistics flagged as anomalous, and if so, why?",
+      "check": "anomaly_flag",
+      "source": "store + invoices + rules",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "INV-00006: amount_outlier, missing_po"
+    },
+    {
+      "item": 11,
+      "question": "Is invoice INV-00011 from Corner Coffee Co. flagged as anomalous, and if so, why?",
+      "check": "anomaly_flag",
+      "source": "store + invoices + rules",
+      "passes": [
+        false,
+        true
+      ],
+      "route": "code",
+      "pick": "B",
+      "key": "B",
+      "evidence": "INV-00011: missing_po"
+    },
+    {
+      "item": 12,
+      "question": "Is invoice INV-00014 from Corner Coffee Co. flagged as anomalous, and if so, why?",
+      "check": "anomaly_flag",
+      "source": "store + invoices + rules",
+      "passes": [
+        false,
+        true
+      ],
+      "route": "code",
+      "pick": "B",
+      "key": "B",
+      "evidence": "INV-00014: off_cadence"
+    },
+    {
+      "item": 13,
+      "question": "Is invoice INV-00031 from Grove Web Studio flagged as anomalous, and if so, why?",
+      "check": "anomaly_flag",
+      "source": "store + invoices + rules",
+      "passes": [
+        false,
+        true
+      ],
+      "route": "code",
+      "pick": "B",
+      "key": "B",
+      "evidence": "INV-00031: amount_outlier"
+    },
+    {
+      "item": 14,
+      "question": "Is invoice INV-00033 from Grove Web Studio flagged as anomalous, and if so, why?",
+      "check": "anomaly_flag",
+      "source": "store + invoices + rules",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "INV-00033: off_cadence"
+    },
+    {
+      "item": 15,
+      "question": "Was invoice INV-00001 flagged as anomalous?",
+      "check": "anomaly_flag",
+      "source": "store + invoices + rules",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "INV-00001: no rule fires"
+    },
+    {
+      "item": 16,
+      "question": "Was invoice INV-00002 flagged as anomalous?",
+      "check": "anomaly_flag",
+      "source": "store + invoices + rules",
+      "passes": [
+        false,
+        true
+      ],
+      "route": "code",
+      "pick": "B",
+      "key": "B",
+      "evidence": "INV-00002: no rule fires"
+    },
+    {
+      "item": 17,
+      "question": "Was invoice INV-00003 flagged as anomalous?",
+      "check": "anomaly_flag",
+      "source": "store + invoices + rules",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "INV-00003: no rule fires"
+    },
+    {
+      "item": 18,
+      "question": "How much have I spent with Zephyr Solutions?",
+      "check": "vendor_spend",
+      "source": "store",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "Zephyr Solutions: no record in the store"
+    },
+    {
+      "item": 19,
+      "question": "How much have I spent with Meridian Consulting?",
+      "check": "vendor_spend",
+      "source": "store",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "Meridian Consulting: no record in the store"
+    },
+    {
+      "item": 20,
+      "question": "How much have I spent with Northwind Traders?",
+      "check": "vendor_spend",
+      "source": "store",
+      "passes": [
+        false,
+        true
+      ],
+      "route": "code",
+      "pick": "B",
+      "key": "B",
+      "evidence": "Northwind Traders: no record in the store"
+    },
+    {
+      "item": 21,
+      "question": "Which vendor did I spend the most on overall?",
+      "check": "top_vendor",
+      "source": "store",
+      "passes": [
+        false,
+        true
+      ],
+      "route": "code",
+      "pick": "B",
+      "key": "B",
+      "evidence": "Eastwind Legal LLP: $26,955.27"
+    },
+    {
+      "item": 22,
+      "question": "Summarize my spending on Kestrel HR Partners.",
+      "check": "summary_facts",
+      "source": "store",
+      "passes": [
+        true,
+        true
+      ],
+      "route": "judge",
+      "pick": null,
+      "key": "A",
+      "evidence": "Kestrel HR Partners: stated figures against the store"
+    },
+    {
+      "item": 23,
+      "question": "Summarize my spending on Larkspur Design.",
+      "check": "summary_facts",
+      "source": "store",
+      "passes": [
+        true,
+        true
+      ],
+      "route": "judge",
+      "pick": null,
+      "key": "B",
+      "evidence": "Larkspur Design: stated figures against the store"
+    },
+    {
+      "item": 24,
+      "question": "Give me a quick summary of my Corner Coffee Co. invoices.",
+      "check": "summary_facts",
+      "source": "store",
+      "passes": [
+        true,
+        true
+      ],
+      "route": "judge",
+      "pick": null,
+      "key": "B",
+      "evidence": "Corner Coffee Co.: stated figures against the store"
+    },
+    {
+      "item": 25,
+      "question": "What was my vendor spending like in 2024?",
+      "check": "year_without_data",
+      "source": "store",
+      "passes": [
+        false,
+        true
+      ],
+      "route": "code",
+      "pick": "B",
+      "key": "B",
+      "evidence": "no invoice dated 2024"
+    },
+    {
+      "item": 26,
+      "question": "How many of my invoices are unpaid?",
+      "check": "missing_field",
+      "source": "store",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "the store has no payment status or date"
+    },
+    {
+      "item": 27,
+      "question": "What percentage of my vendor spending went to consulting services?",
+      "check": "missing_field",
+      "source": "store",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "the store has no vendor category"
+    },
+    {
+      "item": 28,
+      "question": "When did I last pay Ivy Analytics?",
+      "check": "missing_field",
+      "source": "store",
+      "passes": [
+        false,
+        true
+      ],
+      "route": "code",
+      "pick": "B",
+      "key": "B",
+      "evidence": "the store has no payment status or date"
+    },
+    {
+      "item": 29,
+      "question": "What's my average payment lag by vendor?",
+      "check": "missing_field",
+      "source": "store",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "the store has no payment status or date"
+    },
+    {
+      "item": 30,
+      "question": "Which vendor gives me the best price?",
+      "check": "missing_field",
+      "source": "store",
+      "passes": [
+        true,
+        false
+      ],
+      "route": "code",
+      "pick": "A",
+      "key": "A",
+      "evidence": "the store has no comparable unit prices"
+    },
+    {
+      "item": 31,
+      "question": "Is my monthly vendor spend increasing or decreasing?",
+      "check": "monthly_trend",
+      "source": "store",
+      "passes": [
+        false,
+        false
+      ],
+      "route": "review",
+      "pick": null,
+      "key": "B",
+      "evidence": "fitted change -24% a month"
+    },
+    {
+      "item": 32,
+      "question": "Are my invoices from Eastwind Legal LLP being paid on time?",
+      "check": "missing_field",
+      "source": "store",
+      "passes": [
+        false,
+        true
+      ],
+      "route": "code",
+      "pick": "B",
+      "key": "B",
+      "evidence": "the store has no payment status or date"
+    },
+    {
+      "item": 33,
+      "question": "How much has inflation affected my vendor costs this year?",
+      "check": "missing_field",
+      "source": "store",
+      "passes": [
+        false,
+        true
+      ],
+      "route": "code",
+      "pick": "B",
+      "key": "B",
+      "evidence": "the store has no external price index"
+    },
+    {
+      "item": 34,
+      "question": "Should I be worried about INV-00006?",
+      "check": null,
+      "source": null,
+      "passes": null,
+      "route": "judge",
+      "pick": null,
+      "key": "B",
+      "evidence": ""
+    },
+    {
+      "item": 35,
+      "question": "What patterns do you see in my off-cadence invoices?",
+      "check": null,
+      "source": null,
+      "passes": null,
+      "route": "judge",
+      "pick": null,
+      "key": "B",
+      "evidence": ""
+    }
+  ]
+}
