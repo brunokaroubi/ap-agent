@@ -373,6 +373,82 @@ from the records outside the seven hard items.
 without them tended to reward the answer that sounded more specific. Naming the columns makes it more
 cautious; showing the rows lets it check. Changing to a bigger judge did neither.
 
+## How many items need a judge at all? (added 2026-12-30)
+
+If the records settle most items, code can check them directly. This section
+routes each of the 36 items with deterministic checks (`eval/code_checks.py`).
+It was not pre-registered. Reproduce offline, without an API key:
+
+```bash
+uv run python -m scripts.code_checks
+```
+
+**Method.** The question selects a check, and the same test is applied to both
+answers. The checks read the vendor store, the invoices as received
+(`data/invoices/`) and the existing anomaly rules. They never read the gold key or
+the injected-anomaly labels. The outcome decides the route:
+
+| Outcome | Route | Items |
+|---|---|---:|
+| Exactly one answer passes | code decides | **30 of 36** |
+| Both pass, or no check fits | a judge is needed | **5 of 36** (22, 23, 24, 34, 35) |
+| Neither passes | review the item | **1 of 36** (31) |
+
+**What the code checks**
+
+| Check | Items | Source |
+|---|---|---|
+| Vendor total, invoice count, latest date, top vendor | 0–9, 21 | store |
+| Vendor absent from the store | 18, 19, 20 | store |
+| No invoice in the year asked about | 25 | store |
+| The question needs a field the store lacks | 26, 27, 28, 29, 30, 32, 33 | store |
+| Is the invoice flagged, and why? | 10–17 | store, received invoices, anomaly rules |
+
+So 22 items need only the store. The other 8 also need the invoice as received,
+because the store holds pre-anomaly values. This is why the records alone (C2)
+misled both judges on item 11: the PO is missing on the invoice, not in the store.
+
+**What is left**
+
+- **22, 23, 24:** both answers are factually right and differ only in style.
+- **34, 35:** advice and interpretation (how worried to be, what a pattern means).
+- **31:** neither answer fits the data. Monthly totals fall by about 24% a month
+  (16% without June, which has only three days of data), so both "decreasing by
+  about 3%" and the keyed "roughly stable" fail. The fall partly reflects how the
+  invoices were generated: five per vendor, so fast-billing vendors stop early.
+  The key is left as published; the item should be rewritten.
+
+**Compared with the judges** (correct answers, majority verdicts from the context
+experiment):
+
+| | 30 code items | 5 judge items | All 36 |
+|---|---:|---:|---:|
+| Code | 30 | – | – |
+| 120b: baseline / schema / records | 18 / 21 / 28 | 5 / 5 / 5 | 24 / 27 / 33 |
+| 20b: baseline / schema / records | 18 / 22 / 28 | 5 / 5 / 5 | 24 / 28 / 34 |
+
+Every item that needs a judge was judged correctly in every condition, even
+without the data. All of the judges' errors are on items that code can decide, or
+on item 31. All seven hard items are decided by code.
+
+**Do not read 30 of 30 as the accuracy of code in general.**
+
+- The checks were written after seeing these 36 items and their key. One pattern
+  was widened after a first run, because it missed the wording "I have invoice
+  dates but not payment dates" (item 28).
+- They match the wording of these questions and answers. Free-form questions would
+  need a parser or a model to read them, which can fail.
+- The anomaly rules are not perfect. On all 60 invoices they agree with the
+  injected labels on whether an invoice is flagged for 57 (2 false alarms, 1 miss).
+  The eight invoices asked about here happen to be among those 57.
+- The tests go slightly further: the vendor checks also hold for all 12 vendors,
+  and swapping the two answers never changes which one is chosen.
+
+**Practical conclusion.** On this set a judge is needed for 5 items in 36. Code
+should score what the records settle, and the judge should be kept, and
+calibrated, on the items where the difference is a matter of judgment. Five such
+items are far too few to compare judges, so a future gold set needs many more.
+
 ## What's contingent vs. what's robust
 
 The specific July claims were **contingent** on the llama/gpt-oss pair:
